@@ -3,35 +3,39 @@
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Qutqaruv roboti 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Qutqaruv Roboti</title>
 <style>
 *{box-sizing:border-box}
 body{
  margin:0;background:#101827;color:white;
- font-family:Arial,sans-serif;
+ font-family:Arial,sans-serif
 }
 header{
- padding:15px;text-align:center;
- background:#17263c;font-size:21px;
- font-weight:bold;
+ background:#17263c;padding:17px;
+ text-align:center;font-size:21px;font-weight:bold
 }
 #scene{
- width:100%;height:55vh;
- display:block;background:#17263c;
+ width:100%;height:53vh;display:block
 }
-.panel{padding:12px}
+.panel{padding:14px}
 button{
- border:0;border-radius:9px;
- padding:13px;margin:4px;
- background:#1685ee;color:white;
- font-weight:bold;
+ border:0;border-radius:9px;padding:13px;
+ margin:4px;background:#1685ee;color:white;
+ font-weight:bold;font-size:14px
+}
+button:active{background:#0756a5}
+#status{
+ padding:12px;background:#1c3048;
+ border-radius:10px;margin:10px 0;
+ color:#57e9a0
 }
 video{
- width:100%;max-height:220px;
- background:#000;border-radius:12px;
+ position:fixed;width:1px;height:1px;
+ opacity:0;left:-10px;top:-10px;
+ pointer-events:none
 }
-#status{color:#55e99b;margin:10px}
+.small{color:#aabbd0;font-size:13px}
 </style>
 </head>
 <body>
@@ -41,16 +45,27 @@ video{
 <canvas id="scene"></canvas>
 
 <div class="panel">
- <h3>📹 Kamera orqali odam aniqlash</h3>
- <video id="video" autoplay playsinline muted></video>
- <div id="status">Kamera hali yoqilmagan</div>
- <button onclick="startCamera()">📷 Kamerani yoqish</button>
- <button onclick="rotate()">🔄 3D ko‘rinishni aylantirish</button>
- <button onclick="zoomIn()">➕ Kattalashtirish</button>
- <button onclick="zoomOut()">➖ Kichraytirish</button>
- <h3>🏢 Bino boshqaruvi</h3>
- <button onclick="showPeople()">👤 Odamlarni ko‘rsatish</button>
- <button onclick="resetScene()">♻️ Qayta tiklash</button>
+
+<h3>📡 Tizim holati</h3>
+<div id="status">Tizim tayyor. Kamerani yoqing.</div>
+
+<video id="video" autoplay playsinline muted></video>
+
+<button onclick="startCamera()">📷 Kamerani yoqish</button>
+<button onclick="stopCamera()">⏹ Kamerani to‘xtatish</button>
+
+<h3>🏢 3D Bino boshqaruvi</h3>
+<button onclick="rotateView()">🔄 Aylantirish</button>
+<button onclick="zoom(0.85)">➕ Yaqinlashtirish</button>
+<button onclick="zoom(1.15)">➖ Uzoqlashtirish</button>
+<button onclick="resetView()">♻️ Tiklash</button>
+
+<h3>👤 Odamlar</h3>
+<div id="peopleCount">Aniqlangan odamlar: 0</div>
+<p class="small">
+Kamera tasviri yashirin. Aniqlangan odamlar 3D bino ichida belgilanadi.
+</p>
+
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -60,46 +75,49 @@ video{
 <script>
 const canvas=document.getElementById("scene");
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x17263c);
+scene.background=new THREE.Color(0x101d30);
 
 const camera=new THREE.PerspectiveCamera(
- 45,canvas.clientWidth/canvas.clientHeight,0.1,1000
+45,canvas.clientWidth/canvas.clientHeight,0.1,1000
 );
-camera.position.set(12,12,16);
+camera.position.set(13,13,17);
 camera.lookAt(0,0,0);
 
 const renderer=new THREE.WebGLRenderer({
- canvas,antialias:true
+canvas,antialias:true
 });
-renderer.setSize(canvas.clientWidth,canvas.clientHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(canvas.clientWidth,canvas.clientHeight);
 
-scene.add(new THREE.AmbientLight(0xffffff,1.2));
-const light=new THREE.DirectionalLight(0xffffff,1);
+scene.add(new THREE.AmbientLight(0xffffff,1.4));
+
+const light=new THREE.DirectionalLight(0xffffff,1.5);
 light.position.set(10,20,10);
 scene.add(light);
 
-// Bino pol
+// POL
 const floor=new THREE.Mesh(
- new THREE.BoxGeometry(12,0.3,10),
- new THREE.MeshStandardMaterial({color:0x52657a})
+new THREE.BoxGeometry(12,.3,10),
+new THREE.MeshStandardMaterial({color:0x52677d})
 );
-floor.position.y=-0.15;
+floor.position.y=-.15;
 scene.add(floor);
 
-// Xonalar va devorlar
+// DEVOR YARATISH
 function wall(x,y,z,w,h,d){
- const m=new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d),
-  new THREE.MeshStandardMaterial({color:0x91a8bd})
- );
- m.position.set(x,y,z);
- scene.add(m);
+const obj=new THREE.Mesh(
+new THREE.BoxGeometry(w,h,d),
+new THREE.MeshStandardMaterial({
+color:0x93a9bc,roughness:.8
+})
+);
+obj.position.set(x,y,z);
+scene.add(obj);
 }
 
 // Tashqi devorlar
-wall(0,1, -5,12,2,.3);
-wall(0,1, 5,12,2,.3);
+wall(0,1,-5,12,2,.3);
+wall(0,1,5,12,2,.3);
 wall(-6,1,0,.3,2,10);
 wall(6,1,0,.3,2,10);
 
@@ -108,22 +126,23 @@ wall(-2,1,-2,.2,2,6);
 wall(2,1,-2,.2,2,6);
 wall(0,1,1,4,2,.2);
 
-// Xonalar yozuvlari
-function label(text,x,z){
- const c=document.createElement("canvas");
- c.width=256;c.height=80;
- const ctx=c.getContext("2d");
- ctx.fillStyle="white";
- ctx.font="bold 30px Arial";
- ctx.textAlign="center";
- ctx.fillText(text,128,50);
- const tex=new THREE.CanvasTexture(c);
- const sprite=new THREE.Sprite(
-  new THREE.SpriteMaterial({map:tex})
- );
- sprite.position.set(x,2.5,z);
- sprite.scale.set(2.5,.8,1);
- scene.add(sprite);
+// XONA NOMLARI
+function label(txt,x,z){
+const c=document.createElement("canvas");
+c.width=256;c.height=80;
+const ctx=c.getContext("2d");
+ctx.fillStyle="white";
+ctx.font="bold 30px Arial";
+ctx.textAlign="center";
+ctx.fillText(txt,128,50);
+
+const texture=new THREE.CanvasTexture(c);
+const sprite=new THREE.Sprite(
+new THREE.SpriteMaterial({map:texture})
+);
+sprite.position.set(x,2.5,z);
+sprite.scale.set(2.5,.8,1);
+scene.add(sprite);
 }
 label("1-XONA",-4,-3);
 label("2-XONA",0,-3);
@@ -131,132 +150,204 @@ label("3-XONA",4,-3);
 label("4-XONA",-3,3);
 label("5-XONA",3,3);
 
-// Robot
+// ROBOT
 const robot=new THREE.Group();
-const body=new THREE.Mesh(
- new THREE.BoxGeometry(.9,.6,1),
- new THREE.MeshStandardMaterial({color:0x1685ff})
+
+const robotBody=new THREE.Mesh(
+new THREE.BoxGeometry(.9,.6,1),
+new THREE.MeshStandardMaterial({color:0x1685ff})
 );
-body.position.y=.5;
-robot.add(body);
-const head=new THREE.Mesh(
- new THREE.BoxGeometry(.4,.4,.4),
- new THREE.MeshStandardMaterial({color:0xffcc00})
+robotBody.position.y=.5;
+robot.add(robotBody);
+
+const robotHead=new THREE.Mesh(
+new THREE.BoxGeometry(.4,.4,.4),
+new THREE.MeshStandardMaterial({color:0xffcc00})
 );
-head.position.set(0,1,0);
-robot.add(head);
+robotHead.position.y=1;
+robot.add(robotHead);
+
 robot.position.set(-4,0,3);
 scene.add(robot);
 
-// Kamera uchun obyektlar
+// Odamlar uchun ro'yxat
 let people=[];
 let model=null;
-let angle=0;
-let zoom=1;
+let stream=null;
+let running=false;
+let rotation=0;
 
+// 3D ODAM BELGISI
+function createHuman(){
+const group=new THREE.Group();
+
+const red=new THREE.MeshStandardMaterial({
+color:0xff2222,emissive:0x550000
+});
+
+const body=new THREE.Mesh(
+new THREE.CapsuleGeometry(.22,.55,4,8),red
+);
+body.position.y=.65;
+group.add(body);
+
+const head=new THREE.Mesh(
+new THREE.SphereGeometry(.2,16,16),red
+);
+head.position.y=1.25;
+group.add(head);
+
+const ring=new THREE.Mesh(
+new THREE.TorusGeometry(.5,.04,8,32),
+new THREE.MeshBasicMaterial({color:0xff3333})
+);
+ring.rotation.x=Math.PI/2;
+ring.position.y=.08;
+group.add(ring);
+
+return group;
+}
+
+// Aniqlangan odamlarni ko'rsatish
+function updatePeople(found){
+people.forEach(p=>scene.remove(p));
+people=[];
+
+found.forEach((p,i)=>{
+const human=createHuman();
+
+// Kameradagi gorizontal va vertikal o'rniga
+// taxminiy bino koordinatalari
+const video=document.getElementById("video");
+const cx=(p.bbox[0]+p.bbox[2]/2)/video.videoWidth;
+const cy=(p.bbox[1]+p.bbox[3]/2)/video.videoHeight;
+
+// Kameraning tasviridagi joyni polga proyeksiya qilish
+const x=Math.max(-5,Math.min(5,(cx-.5)*10));
+const z=Math.max(-4,Math.min(4,(cy-.5)*8));
+
+human.position.set(x,0,z);
+scene.add(human);
+people.push(human);
+});
+
+document.getElementById("peopleCount").innerText=
+"Aniqlangan odamlar: "+found.length;
+}
+
+// KAMERA
+async function startCamera(){
+if(running)return;
+
+try{
+document.getElementById("status").innerText=
+"Kamera ishga tushmoqda...";
+
+stream=await navigator.mediaDevices.getUserMedia({
+video:{facingMode:"environment"},
+audio:false
+});
+
+const video=document.getElementById("video");
+video.srcObject=stream;
+await video.play();
+
+document.getElementById("status").innerText=
+"AI modeli yuklanmoqda...";
+
+model=await cocoSsd.load();
+
+running=true;
+
+document.getElementById("status").innerText=
+"🟢 Kamera yashirin ishlamoqda. Odam qidirilmoqda.";
+
+detect();
+
+}catch(e){
+document.getElementById("status").innerText=
+"Xatolik: "+e.message+
+" | HTTPS yoki localhost kerak bo'lishi mumkin.";
+}
+}
+
+// ODAM ANIQLASH
+async function detect(){
+if(!running||!model)return;
+
+const video=document.getElementById("video");
+
+if(video.readyState>=2){
+try{
+const predictions=await model.detect(video);
+const found=predictions.filter(p=>
+p.class==="person"&&p.score>.55
+);
+updatePeople(found);
+}catch(e){
+console.log(e);
+}
+}
+
+if(running){
+setTimeout(detect,250);
+}
+}
+
+// TO'XTATISH
+function stopCamera(){
+running=false;
+if(stream){
+stream.getTracks().forEach(t=>t.stop());
+stream=null;
+}
+people.forEach(p=>scene.remove(p));
+people=[];
+document.getElementById("peopleCount").innerText=
+"Aniqlangan odamlar: 0";
+document.getElementById("status").innerText=
+"Kamera to‘xtatildi.";
+}
+
+// 3D BOSHQARUV
+function rotateView(){
+rotation+=Math.PI/4;
+camera.position.set(
+17*Math.sin(rotation),
+13,
+17*Math.cos(rotation)
+);
+camera.lookAt(0,0,0);
+}
+
+function zoom(value){
+camera.position.multiplyScalar(value);
+}
+
+function resetView(){
+rotation=0;
+camera.position.set(13,13,17);
+camera.lookAt(0,0,0);
+}
+
+// ANIMATSIYA
 function animate(){
- requestAnimationFrame(animate);
- angle+=0.001;
- robot.rotation.y=angle;
- renderer.render(scene,camera);
+requestAnimationFrame(animate);
+renderer.render(scene,camera);
 }
 animate();
 
-function rotate(){
- camera.position.applyAxisAngle(
-  new THREE.Vector3(0,1,0),Math.PI/6
- );
- camera.lookAt(0,0,0);
-}
-function zoomIn(){
- zoom*=.85;
- camera.position.multiplyScalar(.85);
-}
-function zoomOut(){
- camera.position.multiplyScalar(1.15);
-}
-function resetScene(){
- camera.position.set(12,12,16);
- camera.lookAt(0,0,0);
-}
-function showPeople(){
- document.getElementById("status").innerText=
- "Odamlarni kamera orqali qidiring";
-}
-
-// Kamerani yoqish
-async function startCamera(){
- try{
-  const video=document.getElementById("video");
-  const stream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:"environment"},audio:false
-  });
-  video.srcObject=stream;
-  document.getElementById("status").innerText=
-   "Kamera yoqildi. Model yuklanmoqda...";
-  model=await cocoSsd.load();
-  document.getElementById("status").innerText=
-   "Odamlarni aniqlash boshlandi!";
-  detect();
- }catch(e){
-  document.getElementById("status").innerText=
-   "Kamera yoki model xatosi: "+e.message;
- }
-}
-
-// Kamera tasviridan odamlarni aniqlash
-async function detect(){
- if(!model)return;
- const video=document.getElementById("video");
- if(video.readyState>=2){
-  const predictions=await model.detect(video);
-  const found=predictions.filter(p=>p.class==="person");
-  document.getElementById("status").innerText=
-   "Aniqlangan odamlar: "+found.length;
-  updatePeople(found);
- }
- requestAnimationFrame(detect);
-}
-
-// Aniqlangan odamlarni 3D ko‘rsatish
-function updatePeople(found){
- people.forEach(p=>scene.remove(p));
- people=[];
- found.forEach((p,i)=>{
-  const human=new THREE.Group();
-  const material=new THREE.MeshStandardMaterial({
-   color:0xff3333
-  });
-  const torso=new THREE.Mesh(
-   new THREE.BoxGeometry(.45,.8,.3),material
-  );
-  torso.position.y=.8;
-  human.add(torso);
-  const head=new THREE.Mesh(
-   new THREE.SphereGeometry(.23,16,16),material
-  );
-  head.position.y=1.4;
-  human.add(head);
-
-  // Kamera tasviridagi joylashuvga mos taxminiy nuqta
-  const x=(p.bbox[0]/document.getElementById("video").videoWidth-.5)*10;
-  const z=(p.bbox[1]/document.getElementById("video").videoHeight-.5)*8;
-  human.position.set(x,0,z);
-  scene.add(human);
-  people.push(human);
- });
-}
-
-// Telefon ekraniga moslash
+// EKRANGA MOSLASH
 function resize(){
- const w=canvas.clientWidth;
- const h=canvas.clientHeight;
- camera.aspect=w/h;
- camera.updateProjectionMatrix();
- renderer.setSize(w,h);
+const w=canvas.clientWidth;
+const h=canvas.clientHeight;
+camera.aspect=w/h;
+camera.updateProjectionMatrix();
+renderer.setSize(w,h);
 }
 window.addEventListener("resize",resize);
 resize();
+
 </script>
 </body>
 </html>
