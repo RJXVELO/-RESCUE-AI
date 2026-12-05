@@ -10,9 +10,6 @@
 href="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Widgets/widgets.css">
 
 <script src="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Cesium.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
-
 <style>
 *{box-sizing:border-box}
 body{
@@ -72,20 +69,11 @@ button{
 
 <div id="cesiumContainer"></div>
 
-<div id="counter">
-ANIQLANGAN ODAMLAR: <span id="people">0</span>
-</div>
-
 <div id="status">Tizim tayyor</div>
 
 <div id="panel">
-<button onclick="getGPS()">📍 GPS</button>
-<button onclick="loadBuildings()">🏢 BINOLARNI KO‘RSATISH</button>
-<button onclick="startCamera()">📷 AI KAMERA</button>
-<button onclick="stopCamera()">⏹ TO‘XTATISH</button>
+<button onclick="getGPS()">🏢 BINOLARNI TOPISH</button>
 </div>
-
-<video id="camera" autoplay playsinline muted></video>
 
 <script>
 
@@ -115,14 +103,7 @@ viewer.imageryLayers.addImageryProvider(
 viewer.scene.globe.depthTestAgainstTerrain=false;
 
 const status=document.getElementById("status");
-const video=document.getElementById("camera");
-const people=document.getElementById("people");
-
 let currentPosition=null;
-let model=null;
-let stream=null;
-let detectionTimer=null;
-let detecting=false;
 let buildingEntities=[];
 
 // GPS
@@ -162,7 +143,8 @@ function getGPS(){
     )
    });
 
-   status.textContent="GPS joylashuvi aniqlandi";
+   status.textContent="GPS topildi. Binolar qidirilmoqda...";
+   loadBuildings();
 
   },
   e=>{
@@ -244,92 +226,8 @@ async function loadBuildings(){
  }
 }
 
-// AI KAMERA
-async function startCamera(){
-
- try{
-
-  status.textContent="AI modeli yuklanmoqda...";
-
-  if(!model){
-   model=await cocoSsd.load();
-  }
-
-  stream=await navigator.mediaDevices.getUserMedia({
-   video:{
-    facingMode:"environment",
-    width:{ideal:640},
-    height:{ideal:480}
-   },
-   audio:false
-  });
-
-  video.srcObject=stream;
-  await video.play();
-
-  detecting=true;
-
-  status.textContent="AI kamera ishlayapti";
-
-  detectPeople();
-
- }catch(e){
-
-  status.textContent="Kamera xatosi: "+e.message;
-
- }
-}
-
-// ODAMNI ANIQLASH
-async function detectPeople(){
-
- if(!detecting || !model) return;
-
- try{
-
-  const predictions=await model.detect(video);
-
-  if(!detecting) return;
-
-  const found=predictions.filter(
-   item=>item.class==="person" && item.score>0.60
-  );
-
-  people.textContent=found.length;
-
-  status.textContent=
-   "AI faol | Odamlar: "+found.length;
-
- }catch(e){
-  console.log(e);
- }
-
- if(detecting){
-  detectionTimer=setTimeout(detectPeople,700);
- }
-}
-
-// TO‘XTATISH
-function stopCamera(){
-
- detecting=false;
-
- if(detectionTimer){
-  clearTimeout(detectionTimer);
-  detectionTimer=null;
- }
-
- if(stream){
-  stream.getTracks().forEach(track=>track.stop());
-  stream=null;
- }
-
- video.srcObject=null;
- people.textContent="0";
-
- status.textContent="Kamera to‘xtatildi";
-}
-
+// Sahifa ochilganda GPS va binolarni avtomatik qidirish
+getGPS();
 </script>
 </body>
 </html>
